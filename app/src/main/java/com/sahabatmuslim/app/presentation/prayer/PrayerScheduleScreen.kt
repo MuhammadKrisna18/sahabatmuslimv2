@@ -41,14 +41,16 @@ fun PrayerScheduleScreen(
     uiState: PrayerScheduleUiState,
     hasLocationPermission: Boolean,
     onRequestLocationPermission: () -> Unit,
-    onRefreshLocation: () -> Unit
+    onRefreshLocation: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
     Scaffold(
+        modifier = modifier,
         topBar = {
             TopAppBar(
                 title = {
                     Text(
-                        text = "Sahabat Muslim",
+                        text = "Jadwal Adzan",
                         fontWeight = FontWeight.Bold
                     )
                 },

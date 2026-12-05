@@ -8,16 +8,19 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.Crossfade
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.sahabatmuslim.app.presentation.prayer.PrayerScheduleScreen
+import com.sahabatmuslim.app.presentation.navigation.MainScreen
 import com.sahabatmuslim.app.presentation.prayer.PrayerScheduleViewModel
+import com.sahabatmuslim.app.presentation.splash.SplashScreen
 import com.sahabatmuslim.app.ui.theme.SahabatMuslimTheme
 
 class MainActivity : ComponentActivity() {
@@ -28,51 +31,64 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             SahabatMuslimTheme {
-                val viewModel: PrayerScheduleViewModel = viewModel(
-                    factory = PrayerScheduleViewModel.factory(appContainer)
-                )
-                val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-                var hasPermission by remember { mutableStateOf(hasLocationPermission()) }
+                var showSplash by rememberSaveable { mutableStateOf(true) }
 
-                val permissionLauncher = rememberLauncherForActivityResult(
-                    contract = ActivityResultContracts.RequestMultiplePermissions()
-                ) { permissions ->
-                    val granted = permissions[Manifest.permission.ACCESS_FINE_LOCATION] == true ||
-                        permissions[Manifest.permission.ACCESS_COARSE_LOCATION] == true
-                    hasPermission = granted
-                    if (granted) {
-                        viewModel.refreshLocation()
-                    }
-                }
+                Crossfade(
+                    targetState = showSplash,
+                    label = "RootTransition"
+                ) { isSplashVisible ->
+                    if (isSplashVisible) {
+                        SplashScreen(
+                            onFinished = { showSplash = false }
+                        )
+                    } else {
+                        val viewModel: PrayerScheduleViewModel = viewModel(
+                            factory = PrayerScheduleViewModel.factory(appContainer)
+                        )
+                        val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+                        var hasPermission by remember { mutableStateOf(hasLocationPermission()) }
 
-                LaunchedEffect(Unit) {
-                    if (hasPermission && uiState.location == null) {
-                        viewModel.refreshLocation()
-                    } else if (!hasPermission) {
-                        permissionLauncher.launch(
-                            arrayOf(
-                                Manifest.permission.ACCESS_FINE_LOCATION,
-                                Manifest.permission.ACCESS_COARSE_LOCATION
-                            )
+                        val permissionLauncher = rememberLauncherForActivityResult(
+                            contract = ActivityResultContracts.RequestMultiplePermissions()
+                        ) { permissions ->
+                            val granted = permissions[Manifest.permission.ACCESS_FINE_LOCATION] == true ||
+                                permissions[Manifest.permission.ACCESS_COARSE_LOCATION] == true
+                            hasPermission = granted
+                            if (granted) {
+                                viewModel.refreshLocation()
+                            }
+                        }
+
+                        LaunchedEffect(Unit) {
+                            if (hasPermission && uiState.location == null) {
+                                viewModel.refreshLocation()
+                            } else if (!hasPermission) {
+                                permissionLauncher.launch(
+                                    arrayOf(
+                                        Manifest.permission.ACCESS_FINE_LOCATION,
+                                        Manifest.permission.ACCESS_COARSE_LOCATION
+                                    )
+                                )
+                            }
+                        }
+
+                        MainScreen(
+                            prayerUiState = uiState,
+                            hasLocationPermission = hasPermission,
+                            onRequestLocationPermission = {
+                                permissionLauncher.launch(
+                                    arrayOf(
+                                        Manifest.permission.ACCESS_FINE_LOCATION,
+                                        Manifest.permission.ACCESS_COARSE_LOCATION
+                                    )
+                                )
+                            },
+                            onRefreshLocation = {
+                                viewModel.refreshLocation()
+                            }
                         )
                     }
                 }
-
-                PrayerScheduleScreen(
-                    uiState = uiState,
-                    hasLocationPermission = hasPermission,
-                    onRequestLocationPermission = {
-                        permissionLauncher.launch(
-                            arrayOf(
-                                Manifest.permission.ACCESS_FINE_LOCATION,
-                                Manifest.permission.ACCESS_COARSE_LOCATION
-                            )
-                        )
-                    },
-                    onRefreshLocation = {
-                        viewModel.refreshLocation()
-                    }
-                )
             }
         }
     }

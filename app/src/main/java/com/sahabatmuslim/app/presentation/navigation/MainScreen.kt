@@ -1,0 +1,69 @@
+package com.sahabatmuslim.app.presentation.navigation
+
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Icon
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
+import com.sahabatmuslim.app.presentation.prayer.PrayerScheduleScreen
+import com.sahabatmuslim.app.presentation.prayer.PrayerScheduleUiState
+import com.sahabatmuslim.app.presentation.qibla.QiblaScreen
+import com.sahabatmuslim.app.presentation.quran.QuranScreen
+
+@Composable
+fun MainScreen(
+    prayerUiState: PrayerScheduleUiState,
+    hasLocationPermission: Boolean,
+    onRequestLocationPermission: () -> Unit,
+    onRefreshLocation: () -> Unit
+) {
+    var selectedTab by rememberSaveable { mutableStateOf(MainTab.ADZAN) }
+
+    Scaffold(
+        bottomBar = {
+            NavigationBar {
+                MainTab.entries.forEach { tab ->
+                    NavigationBarItem(
+                        selected = selectedTab == tab,
+                        onClick = { selectedTab = tab },
+                        icon = {
+                            Icon(
+                                painter = painterResource(id = tab.iconRes),
+                                contentDescription = tab.label
+                            )
+                        },
+                        label = { Text(text = tab.label) }
+                    )
+                }
+            }
+        }
+    ) { innerPadding ->
+        val contentModifier = Modifier.padding(bottom = innerPadding.calculateBottomPadding())
+
+        when (selectedTab) {
+            MainTab.ADZAN -> PrayerScheduleScreen(
+                uiState = prayerUiState,
+                hasLocationPermission = hasLocationPermission,
+                onRequestLocationPermission = onRequestLocationPermission,
+                onRefreshLocation = onRefreshLocation,
+                modifier = contentModifier
+            )
+
+            MainTab.KIBLAT -> QiblaScreen(
+                modifier = contentModifier
+            )
+
+            MainTab.QURAN -> QuranScreen(
+                modifier = contentModifier
+            )
+        }
+    }
+}
