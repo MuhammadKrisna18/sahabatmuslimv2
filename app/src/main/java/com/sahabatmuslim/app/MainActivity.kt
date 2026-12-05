@@ -112,6 +112,21 @@ class MainActivity : ComponentActivity() {
                             },
                             onToggleAyahBookmark = { surahNumber, ayahNumber ->
                                 quranViewModel.toggleBookmark(surahNumber, ayahNumber)
+                            },
+                            onSelectQori = { qori ->
+                                quranViewModel.selectQori(qori)
+                            },
+                            onPlayFullSurah = { surah ->
+                                quranViewModel.playFullSurah(surah)
+                            },
+                            onPlayAyah = { surahNumber, surahName, ayahNumber ->
+                                quranViewModel.playAyah(surahNumber, surahName, ayahNumber)
+                            },
+                            onTogglePlayPause = {
+                                quranViewModel.togglePlayPause()
+                            },
+                            onStopAudio = {
+                                quranViewModel.stopAudio()
                             }
                         )
                     }

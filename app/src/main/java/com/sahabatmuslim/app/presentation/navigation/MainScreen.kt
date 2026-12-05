@@ -14,6 +14,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import com.sahabatmuslim.app.domain.model.PrayerType
+import com.sahabatmuslim.app.domain.model.Qori
 import com.sahabatmuslim.app.domain.model.Surah
 import com.sahabatmuslim.app.presentation.prayer.PrayerScheduleScreen
 import com.sahabatmuslim.app.presentation.prayer.PrayerScheduleUiState
@@ -35,7 +36,12 @@ fun MainScreen(
     onOpenSurah: (Surah) -> Unit,
     onCloseSurah: () -> Unit,
     onSetShowBookmarksOnly: (Boolean) -> Unit,
-    onToggleAyahBookmark: (Int, Int) -> Unit
+    onToggleAyahBookmark: (Int, Int) -> Unit,
+    onSelectQori: (Qori) -> Unit,
+    onPlayFullSurah: (Surah) -> Unit,
+    onPlayAyah: (Int, String, Int) -> Unit,
+    onTogglePlayPause: () -> Unit,
+    onStopAudio: () -> Unit
 ) {
     var selectedTab by rememberSaveable { mutableStateOf(MainTab.ADZAN) }
 
@@ -82,6 +88,11 @@ fun MainScreen(
                 onCloseSurah = onCloseSurah,
                 onSetShowBookmarksOnly = onSetShowBookmarksOnly,
                 onToggleBookmark = onToggleAyahBookmark,
+                onSelectQori = onSelectQori,
+                onPlayFullSurah = onPlayFullSurah,
+                onPlayAyah = onPlayAyah,
+                onTogglePlayPause = onTogglePlayPause,
+                onStopAudio = onStopAudio,
                 modifier = contentModifier
             )
         }

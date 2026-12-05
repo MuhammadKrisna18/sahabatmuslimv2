@@ -2,6 +2,7 @@ package com.sahabatmuslim.app.di
 
 import android.content.Context
 import com.sahabatmuslim.app.data.alarm.AndroidPrayerAlarmScheduler
+import com.sahabatmuslim.app.data.audio.AndroidQuranAudioPlayer
 import com.sahabatmuslim.app.data.local.AppDatabase
 import com.sahabatmuslim.app.data.location.FusedLocationDataSource
 import com.sahabatmuslim.app.data.location.GeocoderAddressResolver
@@ -12,6 +13,7 @@ import com.sahabatmuslim.app.data.repository.PrayerAlarmRepositoryImpl
 import com.sahabatmuslim.app.data.repository.PrayerScheduleRepositoryImpl
 import com.sahabatmuslim.app.data.repository.QuranRepositoryImpl
 import com.sahabatmuslim.app.data.sensor.CompassSensorRepositoryImpl
+import com.sahabatmuslim.app.domain.player.QuranAudioPlayer
 import com.sahabatmuslim.app.domain.repository.CompassRepository
 import com.sahabatmuslim.app.domain.repository.LocationRepository
 import com.sahabatmuslim.app.domain.repository.PrayerAlarmRepository
@@ -145,5 +147,9 @@ class AppContainer(context: Context) {
 
     val toggleAyahBookmarkUseCase: ToggleAyahBookmarkUseCase by lazy {
         ToggleAyahBookmarkUseCase(quranRepository)
+    }
+
+    val quranAudioPlayer: QuranAudioPlayer by lazy {
+        AndroidQuranAudioPlayer()
     }
 }

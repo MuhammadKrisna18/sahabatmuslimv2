@@ -4,7 +4,9 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.sahabatmuslim.app.di.AppContainer
+import com.sahabatmuslim.app.domain.model.Qori
 import com.sahabatmuslim.app.domain.model.Surah
+import com.sahabatmuslim.app.domain.player.QuranAudioPlayer
 import com.sahabatmuslim.app.domain.usecase.InitializeQuranUseCase
 import com.sahabatmuslim.app.domain.usecase.ObserveBookmarkedAyahsUseCase
 import com.sahabatmuslim.app.domain.usecase.ObserveSurahAyahsUseCase
@@ -27,7 +29,8 @@ class QuranViewModel(
     private val observeSurahsUseCase: ObserveSurahsUseCase,
     private val observeSurahAyahsUseCase: ObserveSurahAyahsUseCase,
     private val observeBookmarkedAyahsUseCase: ObserveBookmarkedAyahsUseCase,
-    private val toggleAyahBookmarkUseCase: ToggleAyahBookmarkUseCase
+    private val toggleAyahBookmarkUseCase: ToggleAyahBookmarkUseCase,
+    private val audioPlayer: QuranAudioPlayer
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(QuranUiState())
@@ -67,6 +70,12 @@ class QuranViewModel(
                 _uiState.update { it.copy(bookmarkedAyahs = bookmarked) }
             }
             .launchIn(viewModelScope)
+
+        audioPlayer.playbackState
+            .onEach { playbackState ->
+                _uiState.update { it.copy(audioState = playbackState) }
+            }
+            .launchIn(viewModelScope)
     }
 
     fun onSearchQueryChanged(query: String) {
@@ -94,6 +103,41 @@ class QuranViewModel(
         }
     }
 
+    fun selectQori(qori: Qori) {
+        audioPlayer.selectQori(qori)
+    }
+
+    fun playFullSurah(surah: Surah) {
+        val current = _uiState.value.audioState
+        if (current.playingSurahNumber == surah.number && current.playingAyahNumber == null && (current.isPlaying || current.isLoading)) {
+            audioPlayer.togglePlayPause()
+        } else {
+            audioPlayer.playSurah(surah.number, surah.name)
+        }
+    }
+
+    fun playAyah(surahNumber: Int, surahName: String, ayahNumber: Int) {
+        val current = _uiState.value.audioState
+        if (current.playingSurahNumber == surahNumber && current.playingAyahNumber == ayahNumber && (current.isPlaying || current.isLoading)) {
+            audioPlayer.togglePlayPause()
+        } else {
+            audioPlayer.playAyah(surahNumber, surahName, ayahNumber)
+        }
+    }
+
+    fun togglePlayPause() {
+        audioPlayer.togglePlayPause()
+    }
+
+    fun stopAudio() {
+        audioPlayer.stop()
+    }
+
+    override fun onCleared() {
+        audioPlayer.stop()
+        super.onCleared()
+    }
+
     companion object {
         fun factory(appContainer: AppContainer): ViewModelProvider.Factory {
             return object : ViewModelProvider.Factory {
@@ -104,7 +148,8 @@ class QuranViewModel(
                         observeSurahsUseCase = appContainer.observeSurahsUseCase,
                         observeSurahAyahsUseCase = appContainer.observeSurahAyahsUseCase,
                         observeBookmarkedAyahsUseCase = appContainer.observeBookmarkedAyahsUseCase,
-                        toggleAyahBookmarkUseCase = appContainer.toggleAyahBookmarkUseCase
+                        toggleAyahBookmarkUseCase = appContainer.toggleAyahBookmarkUseCase,
+                        audioPlayer = appContainer.quranAudioPlayer
                     ) as T
                 }
             }
