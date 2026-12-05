@@ -109,19 +109,19 @@ class QuranViewModel(
 
     fun playFullSurah(surah: Surah) {
         val current = _uiState.value.audioState
-        if (current.playingSurahNumber == surah.number && current.playingAyahNumber == null && (current.isPlaying || current.isLoading)) {
+        if (current.playingSurahNumber == surah.number && (current.isPlaying || current.isLoading)) {
             audioPlayer.togglePlayPause()
         } else {
-            audioPlayer.playSurah(surah.number, surah.name)
+            audioPlayer.playSurah(surah.number, surah.name, surah.ayahCount)
         }
     }
 
-    fun playAyah(surahNumber: Int, surahName: String, ayahNumber: Int) {
+    fun playAyah(surahNumber: Int, surahName: String, ayahNumber: Int, totalAyahs: Int) {
         val current = _uiState.value.audioState
         if (current.playingSurahNumber == surahNumber && current.playingAyahNumber == ayahNumber && (current.isPlaying || current.isLoading)) {
             audioPlayer.togglePlayPause()
         } else {
-            audioPlayer.playAyah(surahNumber, surahName, ayahNumber)
+            audioPlayer.playAyah(surahNumber, surahName, ayahNumber, totalAyahs)
         }
     }
 

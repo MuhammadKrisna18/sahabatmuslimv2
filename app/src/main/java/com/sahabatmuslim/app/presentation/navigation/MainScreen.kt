@@ -39,7 +39,7 @@ fun MainScreen(
     onToggleAyahBookmark: (Int, Int) -> Unit,
     onSelectQori: (Qori) -> Unit,
     onPlayFullSurah: (Surah) -> Unit,
-    onPlayAyah: (Int, String, Int) -> Unit,
+    onPlayAyah: (Int, String, Int, Int) -> Unit,
     onTogglePlayPause: () -> Unit,
     onStopAudio: () -> Unit
 ) {

@@ -17,6 +17,7 @@ class AndroidQuranAudioPlayer : QuranAudioPlayer {
     override val playbackState: StateFlow<AudioPlaybackState> = _playbackState.asStateFlow()
 
     private var mediaPlayer: MediaPlayer? = null
+    private var currentTotalAyahs: Int = 0
 
     override fun selectQori(qori: Qori) {
         val current = _playbackState.value
@@ -25,28 +26,22 @@ class AndroidQuranAudioPlayer : QuranAudioPlayer {
         val surahNumber = current.playingSurahNumber
         val surahName = current.playingSurahName
         if (surahNumber != null && surahName != null && (current.isPlaying || current.isLoading)) {
-            val ayahNumber = current.playingAyahNumber
-            if (ayahNumber != null) {
-                playAyah(surahNumber, surahName, ayahNumber)
-            } else {
-                playSurah(surahNumber, surahName)
-            }
+            val ayahNumber = current.playingAyahNumber ?: 1
+            playAyah(surahNumber, surahName, ayahNumber, currentTotalAyahs.coerceAtLeast(ayahNumber))
         }
     }
 
-    override fun playSurah(surahNumber: Int, surahName: String) {
-        val qori = _playbackState.value.selectedQori
-        val surahPadded = String.format(Locale.US, "%03d", surahNumber)
-        val url = "https://cdn.equran.id/audio-full/${qori.slug}/$surahPadded.mp3"
-        startStreaming(
-            url = url,
+    override fun playSurah(surahNumber: Int, surahName: String, totalAyahs: Int) {
+        playAyah(
             surahNumber = surahNumber,
             surahName = surahName,
-            ayahNumber = null
+            ayahNumber = 1,
+            totalAyahs = totalAyahs
         )
     }
 
-    override fun playAyah(surahNumber: Int, surahName: String, ayahNumber: Int) {
+    override fun playAyah(surahNumber: Int, surahName: String, ayahNumber: Int, totalAyahs: Int) {
+        currentTotalAyahs = totalAyahs
         val qori = _playbackState.value.selectedQori
         val surahPadded = String.format(Locale.US, "%03d", surahNumber)
         val ayahPadded = String.format(Locale.US, "%03d", ayahNumber)
@@ -71,6 +66,7 @@ class AndroidQuranAudioPlayer : QuranAudioPlayer {
     }
 
     override fun stop() {
+        currentTotalAyahs = 0
         releasePlayer()
         _playbackState.update {
             AudioPlaybackState(selectedQori = it.selectedQori)
@@ -81,7 +77,7 @@ class AndroidQuranAudioPlayer : QuranAudioPlayer {
         url: String,
         surahNumber: Int,
         surahName: String,
-        ayahNumber: Int?
+        ayahNumber: Int
     ) {
         releasePlayer()
         _playbackState.update {
@@ -109,8 +105,17 @@ class AndroidQuranAudioPlayer : QuranAudioPlayer {
                 }
             }
             setOnCompletionListener {
-                _playbackState.update {
-                    it.copy(isPlaying = false, isLoading = false)
+                if (ayahNumber < currentTotalAyahs) {
+                    playAyah(
+                        surahNumber = surahNumber,
+                        surahName = surahName,
+                        ayahNumber = ayahNumber + 1,
+                        totalAyahs = currentTotalAyahs
+                    )
+                } else {
+                    _playbackState.update {
+                        it.copy(isPlaying = false, isLoading = false)
+                    }
                 }
             }
             setOnErrorListener { _, _, _ ->

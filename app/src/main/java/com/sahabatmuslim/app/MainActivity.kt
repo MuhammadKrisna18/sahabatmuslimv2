@@ -119,8 +119,8 @@ class MainActivity : ComponentActivity() {
                             onPlayFullSurah = { surah ->
                                 quranViewModel.playFullSurah(surah)
                             },
-                            onPlayAyah = { surahNumber, surahName, ayahNumber ->
-                                quranViewModel.playAyah(surahNumber, surahName, ayahNumber)
+                            onPlayAyah = { surahNumber, surahName, ayahNumber, totalAyahs ->
+                                quranViewModel.playAyah(surahNumber, surahName, ayahNumber, totalAyahs)
                             },
                             onTogglePlayPause = {
                                 quranViewModel.togglePlayPause()

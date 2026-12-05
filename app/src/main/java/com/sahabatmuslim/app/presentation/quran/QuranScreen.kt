@@ -1,6 +1,8 @@
 package com.sahabatmuslim.app.presentation.quran
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -16,6 +18,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -41,6 +44,8 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
@@ -65,7 +70,7 @@ fun QuranScreen(
     onToggleBookmark: (Int, Int) -> Unit,
     onSelectQori: (Qori) -> Unit,
     onPlayFullSurah: (Surah) -> Unit,
-    onPlayAyah: (Int, String, Int) -> Unit,
+    onPlayAyah: (Int, String, Int, Int) -> Unit,
     onTogglePlayPause: () -> Unit,
     onStopAudio: () -> Unit,
     modifier: Modifier = Modifier
@@ -135,7 +140,12 @@ fun QuranScreen(
                         onSelectQori = onSelectQori,
                         onPlayFullSurah = { onPlayFullSurah(selectedSurah) },
                         onPlayAyah = { ayahNumber ->
-                            onPlayAyah(selectedSurah.number, selectedSurah.name, ayahNumber)
+                            onPlayAyah(
+                                selectedSurah.number,
+                                selectedSurah.name,
+                                ayahNumber,
+                                selectedSurah.ayahCount
+                            )
                         },
                         onToggleBookmark = onToggleBookmark
                     )
@@ -185,7 +195,7 @@ private fun SurahListContent(
     onOpenSurah: (Surah) -> Unit,
     onSetShowBookmarksOnly: (Boolean) -> Unit,
     onSelectQori: (Qori) -> Unit,
-    onPlayAyah: (Int, String, Int) -> Unit,
+    onPlayAyah: (Int, String, Int, Int) -> Unit,
     onToggleBookmark: (Int, Int) -> Unit
 ) {
     Column(modifier = Modifier.fillMaxSize()) {
@@ -257,7 +267,12 @@ private fun SurahListContent(
                             isPlaying = isPlayingAyah,
                             isLoading = isLoadingAyah,
                             onPlayClick = {
-                                onPlayAyah(ayah.surahNumber, "QS. ${ayah.surahNumber}", ayah.ayahNumber)
+                                onPlayAyah(
+                                    ayah.surahNumber,
+                                    "QS. ${ayah.surahNumber}",
+                                    ayah.ayahNumber,
+                                    ayah.ayahNumber
+                                )
                             },
                             onToggleBookmark = {
                                 onToggleBookmark(ayah.surahNumber, ayah.ayahNumber)
@@ -339,13 +354,22 @@ private fun SurahDetailContent(
     onToggleBookmark: (Int, Int) -> Unit
 ) {
     val isFullSurahPlaying = audioState.playingSurahNumber == surah.number &&
-        audioState.playingAyahNumber == null &&
         audioState.isPlaying
     val isFullSurahLoading = audioState.playingSurahNumber == surah.number &&
-        audioState.playingAyahNumber == null &&
         audioState.isLoading
+    val listState = rememberLazyListState()
+
+    LaunchedEffect(audioState.playingSurahNumber, audioState.playingAyahNumber, ayahs.size) {
+        if (audioState.playingSurahNumber == surah.number && audioState.playingAyahNumber != null) {
+            val ayahIndex = ayahs.indexOfFirst { it.ayahNumber == audioState.playingAyahNumber }
+            if (ayahIndex >= 0) {
+                listState.animateScrollToItem(index = ayahIndex + 2)
+            }
+        }
+    }
 
     LazyColumn(
+        state = listState,
         modifier = Modifier.fillMaxSize(),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
@@ -448,16 +472,21 @@ private fun AyahCard(
     onPlayClick: () -> Unit,
     onToggleBookmark: () -> Unit
 ) {
+    val targetColor = if (isPlaying || isLoading) {
+        MaterialTheme.colorScheme.secondaryContainer
+    } else {
+        MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f)
+    }
+    val containerColor by animateColorAsState(
+        targetValue = targetColor,
+        animationSpec = tween(durationMillis = 300),
+        label = "AyahCardColor"
+    )
+
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(12.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = if (isPlaying) {
-                MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.7f)
-            } else {
-                MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f)
-            }
-        )
+        colors = CardDefaults.cardColors(containerColor = containerColor)
     ) {
         Column(
             modifier = Modifier
