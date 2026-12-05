@@ -21,6 +21,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.sahabatmuslim.app.presentation.navigation.MainScreen
 import com.sahabatmuslim.app.presentation.prayer.PrayerScheduleViewModel
+import com.sahabatmuslim.app.presentation.qibla.QiblaViewModel
 import com.sahabatmuslim.app.presentation.splash.SplashScreen
 import com.sahabatmuslim.app.ui.theme.SahabatMuslimTheme
 
@@ -46,7 +47,11 @@ class MainActivity : ComponentActivity() {
                         val viewModel: PrayerScheduleViewModel = viewModel(
                             factory = PrayerScheduleViewModel.factory(appContainer)
                         )
+                        val qiblaViewModel: QiblaViewModel = viewModel(
+                            factory = QiblaViewModel.factory(appContainer)
+                        )
                         val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+                        val qiblaUiState by qiblaViewModel.uiState.collectAsStateWithLifecycle()
                         var hasPermission by remember { mutableStateOf(hasLocationPermission()) }
 
                         val permissionLauncher = rememberLauncherForActivityResult(
@@ -71,6 +76,7 @@ class MainActivity : ComponentActivity() {
 
                         MainScreen(
                             prayerUiState = uiState,
+                            qiblaUiState = qiblaUiState,
                             hasLocationPermission = hasPermission,
                             onRequestLocationPermission = {
                                 permissionLauncher.launch(

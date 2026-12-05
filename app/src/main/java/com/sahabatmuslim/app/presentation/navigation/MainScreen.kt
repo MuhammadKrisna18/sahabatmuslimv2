@@ -17,11 +17,13 @@ import com.sahabatmuslim.app.domain.model.PrayerType
 import com.sahabatmuslim.app.presentation.prayer.PrayerScheduleScreen
 import com.sahabatmuslim.app.presentation.prayer.PrayerScheduleUiState
 import com.sahabatmuslim.app.presentation.qibla.QiblaScreen
+import com.sahabatmuslim.app.presentation.qibla.QiblaUiState
 import com.sahabatmuslim.app.presentation.quran.QuranScreen
 
 @Composable
 fun MainScreen(
     prayerUiState: PrayerScheduleUiState,
+    qiblaUiState: QiblaUiState,
     hasLocationPermission: Boolean,
     onRequestLocationPermission: () -> Unit,
     onRefreshLocation: () -> Unit,
@@ -61,6 +63,7 @@ fun MainScreen(
             )
 
             MainTab.KIBLAT -> QiblaScreen(
+                uiState = qiblaUiState,
                 modifier = contentModifier
             )
 

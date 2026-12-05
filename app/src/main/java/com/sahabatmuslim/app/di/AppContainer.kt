@@ -9,13 +9,17 @@ import com.sahabatmuslim.app.data.prayer.KemenagPrayerTimeCalculator
 import com.sahabatmuslim.app.data.repository.LocationRepositoryImpl
 import com.sahabatmuslim.app.data.repository.PrayerAlarmRepositoryImpl
 import com.sahabatmuslim.app.data.repository.PrayerScheduleRepositoryImpl
+import com.sahabatmuslim.app.data.sensor.CompassSensorRepositoryImpl
+import com.sahabatmuslim.app.domain.repository.CompassRepository
 import com.sahabatmuslim.app.domain.repository.LocationRepository
 import com.sahabatmuslim.app.domain.repository.PrayerAlarmRepository
 import com.sahabatmuslim.app.domain.repository.PrayerScheduleRepository
 import com.sahabatmuslim.app.domain.scheduler.PrayerAlarmScheduler
+import com.sahabatmuslim.app.domain.usecase.CalculateQiblaBearingUseCase
 import com.sahabatmuslim.app.domain.usecase.DetectCurrentLocationUseCase
 import com.sahabatmuslim.app.domain.usecase.GetDailyPrayerScheduleUseCase
 import com.sahabatmuslim.app.domain.usecase.ObserveAlarmPreferencesUseCase
+import com.sahabatmuslim.app.domain.usecase.ObserveQiblaDirectionUseCase
 import com.sahabatmuslim.app.domain.usecase.ObserveSavedLocationUseCase
 import com.sahabatmuslim.app.domain.usecase.ReschedulePrayerAlarmsUseCase
 import com.sahabatmuslim.app.domain.usecase.TogglePrayerAlarmUseCase
@@ -64,6 +68,10 @@ class AppContainer(context: Context) {
         )
     }
 
+    val compassRepository: CompassRepository by lazy {
+        CompassSensorRepositoryImpl(context)
+    }
+
     val observeSavedLocationUseCase: ObserveSavedLocationUseCase by lazy {
         ObserveSavedLocationUseCase(locationRepository)
     }
@@ -86,5 +94,17 @@ class AppContainer(context: Context) {
 
     val reschedulePrayerAlarmsUseCase: ReschedulePrayerAlarmsUseCase by lazy {
         ReschedulePrayerAlarmsUseCase(prayerAlarmRepository)
+    }
+
+    val calculateQiblaBearingUseCase: CalculateQiblaBearingUseCase by lazy {
+        CalculateQiblaBearingUseCase()
+    }
+
+    val observeQiblaDirectionUseCase: ObserveQiblaDirectionUseCase by lazy {
+        ObserveQiblaDirectionUseCase(
+            observeSavedLocationUseCase = observeSavedLocationUseCase,
+            compassRepository = compassRepository,
+            calculateQiblaBearingUseCase = calculateQiblaBearingUseCase
+        )
     }
 }
