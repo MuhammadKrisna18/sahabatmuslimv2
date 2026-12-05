@@ -1,17 +1,24 @@
 package com.sahabatmuslim.app.di
 
 import android.content.Context
+import com.sahabatmuslim.app.data.alarm.AndroidPrayerAlarmScheduler
 import com.sahabatmuslim.app.data.local.AppDatabase
 import com.sahabatmuslim.app.data.location.FusedLocationDataSource
 import com.sahabatmuslim.app.data.location.GeocoderAddressResolver
 import com.sahabatmuslim.app.data.prayer.KemenagPrayerTimeCalculator
 import com.sahabatmuslim.app.data.repository.LocationRepositoryImpl
+import com.sahabatmuslim.app.data.repository.PrayerAlarmRepositoryImpl
 import com.sahabatmuslim.app.data.repository.PrayerScheduleRepositoryImpl
 import com.sahabatmuslim.app.domain.repository.LocationRepository
+import com.sahabatmuslim.app.domain.repository.PrayerAlarmRepository
 import com.sahabatmuslim.app.domain.repository.PrayerScheduleRepository
+import com.sahabatmuslim.app.domain.scheduler.PrayerAlarmScheduler
 import com.sahabatmuslim.app.domain.usecase.DetectCurrentLocationUseCase
 import com.sahabatmuslim.app.domain.usecase.GetDailyPrayerScheduleUseCase
+import com.sahabatmuslim.app.domain.usecase.ObserveAlarmPreferencesUseCase
 import com.sahabatmuslim.app.domain.usecase.ObserveSavedLocationUseCase
+import com.sahabatmuslim.app.domain.usecase.ReschedulePrayerAlarmsUseCase
+import com.sahabatmuslim.app.domain.usecase.TogglePrayerAlarmUseCase
 
 class AppContainer(context: Context) {
     private val database: AppDatabase by lazy {
@@ -30,6 +37,10 @@ class AppContainer(context: Context) {
         KemenagPrayerTimeCalculator()
     }
 
+    private val prayerAlarmScheduler: PrayerAlarmScheduler by lazy {
+        AndroidPrayerAlarmScheduler(context)
+    }
+
     val locationRepository: LocationRepository by lazy {
         LocationRepositoryImpl(
             locationDao = database.locationDao(),
@@ -44,6 +55,15 @@ class AppContainer(context: Context) {
         )
     }
 
+    val prayerAlarmRepository: PrayerAlarmRepository by lazy {
+        PrayerAlarmRepositoryImpl(
+            prayerAlarmDao = database.prayerAlarmDao(),
+            locationDao = database.locationDao(),
+            calculator = prayerCalculator,
+            alarmScheduler = prayerAlarmScheduler
+        )
+    }
+
     val observeSavedLocationUseCase: ObserveSavedLocationUseCase by lazy {
         ObserveSavedLocationUseCase(locationRepository)
     }
@@ -54,5 +74,17 @@ class AppContainer(context: Context) {
 
     val getDailyPrayerScheduleUseCase: GetDailyPrayerScheduleUseCase by lazy {
         GetDailyPrayerScheduleUseCase(prayerScheduleRepository)
+    }
+
+    val observeAlarmPreferencesUseCase: ObserveAlarmPreferencesUseCase by lazy {
+        ObserveAlarmPreferencesUseCase(prayerAlarmRepository)
+    }
+
+    val togglePrayerAlarmUseCase: TogglePrayerAlarmUseCase by lazy {
+        TogglePrayerAlarmUseCase(prayerAlarmRepository)
+    }
+
+    val reschedulePrayerAlarmsUseCase: ReschedulePrayerAlarmsUseCase by lazy {
+        ReschedulePrayerAlarmsUseCase(prayerAlarmRepository)
     }
 }

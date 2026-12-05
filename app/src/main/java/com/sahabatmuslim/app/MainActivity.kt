@@ -2,6 +2,7 @@ package com.sahabatmuslim.app
 
 import android.Manifest
 import android.content.pm.PackageManager
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -60,15 +61,11 @@ class MainActivity : ComponentActivity() {
                         }
 
                         LaunchedEffect(Unit) {
-                            if (hasPermission && uiState.location == null) {
+                            val missingPermissions = buildRequiredPermissions()
+                            if (missingPermissions.isNotEmpty()) {
+                                permissionLauncher.launch(missingPermissions.toTypedArray())
+                            } else if (uiState.location == null) {
                                 viewModel.refreshLocation()
-                            } else if (!hasPermission) {
-                                permissionLauncher.launch(
-                                    arrayOf(
-                                        Manifest.permission.ACCESS_FINE_LOCATION,
-                                        Manifest.permission.ACCESS_COARSE_LOCATION
-                                    )
-                                )
                             }
                         }
 
@@ -85,12 +82,33 @@ class MainActivity : ComponentActivity() {
                             },
                             onRefreshLocation = {
                                 viewModel.refreshLocation()
+                            },
+                            onToggleAlarm = { prayerType, enabled ->
+                                viewModel.toggleAlarm(prayerType, enabled)
                             }
                         )
                     }
                 }
             }
         }
+    }
+
+    private fun buildRequiredPermissions(): List<String> {
+        val permissions = mutableListOf<String>()
+        if (!hasLocationPermission()) {
+            permissions.add(Manifest.permission.ACCESS_FINE_LOCATION)
+            permissions.add(Manifest.permission.ACCESS_COARSE_LOCATION)
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            val hasNotification = ContextCompat.checkSelfPermission(
+                this,
+                Manifest.permission.POST_NOTIFICATIONS
+            ) == PackageManager.PERMISSION_GRANTED
+            if (!hasNotification) {
+                permissions.add(Manifest.permission.POST_NOTIFICATIONS)
+            }
+        }
+        return permissions
     }
 
     private fun hasLocationPermission(): Boolean {

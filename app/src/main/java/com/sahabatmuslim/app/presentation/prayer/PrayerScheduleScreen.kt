@@ -25,6 +25,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
@@ -34,6 +35,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.sahabatmuslim.app.domain.model.DailyPrayerSchedule
 import com.sahabatmuslim.app.domain.model.PrayerTime
+import com.sahabatmuslim.app.domain.model.PrayerType
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -42,6 +44,7 @@ fun PrayerScheduleScreen(
     hasLocationPermission: Boolean,
     onRequestLocationPermission: () -> Unit,
     onRefreshLocation: () -> Unit,
+    onToggleAlarm: (PrayerType, Boolean) -> Unit,
     modifier: Modifier = Modifier
 ) {
     Scaffold(
@@ -91,7 +94,9 @@ fun PrayerScheduleScreen(
                 uiState.schedule != null -> {
                     PrayerScheduleContent(
                         schedule = uiState.schedule,
-                        errorMessage = uiState.errorMessage
+                        alarmPreferences = uiState.alarmPreferences,
+                        errorMessage = uiState.errorMessage,
+                        onToggleAlarm = onToggleAlarm
                     )
                 }
 
@@ -128,7 +133,9 @@ fun PrayerScheduleScreen(
 @Composable
 private fun PrayerScheduleContent(
     schedule: DailyPrayerSchedule,
-    errorMessage: String?
+    alarmPreferences: Map<PrayerType, Boolean>,
+    errorMessage: String?,
+    onToggleAlarm: (PrayerType, Boolean) -> Unit
 ) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -154,9 +161,13 @@ private fun PrayerScheduleContent(
 
         items(schedule.prayers) { prayer ->
             val isNextPrayer = schedule.nextPrayer?.type == prayer.type
+            val isAlarmEnabled = alarmPreferences[prayer.type] ?: (prayer.type != PrayerType.SUNRISE)
             PrayerTimeRow(
                 prayer = prayer,
-                isHighlighted = isNextPrayer
+                isHighlighted = isNextPrayer,
+                showAlarmSwitch = prayer.type != PrayerType.SUNRISE,
+                isAlarmEnabled = isAlarmEnabled,
+                onToggleAlarm = { enabled -> onToggleAlarm(prayer.type, enabled) }
             )
         }
 
@@ -239,7 +250,10 @@ private fun LocationHeaderCard(
 @Composable
 private fun PrayerTimeRow(
     prayer: PrayerTime,
-    isHighlighted: Boolean
+    isHighlighted: Boolean,
+    showAlarmSwitch: Boolean,
+    isAlarmEnabled: Boolean,
+    onToggleAlarm: (Boolean) -> Unit
 ) {
     val containerColor = if (isHighlighted) {
         MaterialTheme.colorScheme.secondaryContainer
@@ -255,7 +269,7 @@ private fun PrayerTimeRow(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 14.dp),
+                .padding(horizontal = 16.dp, vertical = 10.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -264,11 +278,22 @@ private fun PrayerTimeRow(
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = if (isHighlighted) FontWeight.Bold else FontWeight.Medium
             )
-            Text(
-                text = prayer.formattedTime,
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold
-            )
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Text(
+                    text = prayer.formattedTime,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold
+                )
+                if (showAlarmSwitch) {
+                    Switch(
+                        checked = isAlarmEnabled,
+                        onCheckedChange = onToggleAlarm
+                    )
+                }
+            }
         }
     }
 }

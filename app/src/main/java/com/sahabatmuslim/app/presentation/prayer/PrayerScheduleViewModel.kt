@@ -4,9 +4,13 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.sahabatmuslim.app.di.AppContainer
+import com.sahabatmuslim.app.domain.model.PrayerType
 import com.sahabatmuslim.app.domain.usecase.DetectCurrentLocationUseCase
 import com.sahabatmuslim.app.domain.usecase.GetDailyPrayerScheduleUseCase
+import com.sahabatmuslim.app.domain.usecase.ObserveAlarmPreferencesUseCase
 import com.sahabatmuslim.app.domain.usecase.ObserveSavedLocationUseCase
+import com.sahabatmuslim.app.domain.usecase.ReschedulePrayerAlarmsUseCase
+import com.sahabatmuslim.app.domain.usecase.TogglePrayerAlarmUseCase
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -18,7 +22,10 @@ import kotlinx.coroutines.launch
 class PrayerScheduleViewModel(
     private val observeSavedLocationUseCase: ObserveSavedLocationUseCase,
     private val detectCurrentLocationUseCase: DetectCurrentLocationUseCase,
-    private val getDailyPrayerScheduleUseCase: GetDailyPrayerScheduleUseCase
+    private val getDailyPrayerScheduleUseCase: GetDailyPrayerScheduleUseCase,
+    private val observeAlarmPreferencesUseCase: ObserveAlarmPreferencesUseCase,
+    private val togglePrayerAlarmUseCase: TogglePrayerAlarmUseCase,
+    private val reschedulePrayerAlarmsUseCase: ReschedulePrayerAlarmsUseCase
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(PrayerScheduleUiState())
@@ -26,6 +33,7 @@ class PrayerScheduleViewModel(
 
     init {
         observeLocation()
+        observeAlarmPreferences()
     }
 
     private fun observeLocation() {
@@ -40,7 +48,16 @@ class PrayerScheduleViewModel(
                             errorMessage = null
                         )
                     }
+                    reschedulePrayerAlarmsUseCase(savedLocation)
                 }
+            }
+            .launchIn(viewModelScope)
+    }
+
+    private fun observeAlarmPreferences() {
+        observeAlarmPreferencesUseCase()
+            .onEach { preferences ->
+                _uiState.update { it.copy(alarmPreferences = preferences) }
             }
             .launchIn(viewModelScope)
     }
@@ -65,6 +82,12 @@ class PrayerScheduleViewModel(
         }
     }
 
+    fun toggleAlarm(prayerType: PrayerType, enabled: Boolean) {
+        viewModelScope.launch {
+            togglePrayerAlarmUseCase(prayerType, enabled)
+        }
+    }
+
     companion object {
         fun factory(appContainer: AppContainer): ViewModelProvider.Factory {
             return object : ViewModelProvider.Factory {
@@ -73,7 +96,10 @@ class PrayerScheduleViewModel(
                     return PrayerScheduleViewModel(
                         observeSavedLocationUseCase = appContainer.observeSavedLocationUseCase,
                         detectCurrentLocationUseCase = appContainer.detectCurrentLocationUseCase,
-                        getDailyPrayerScheduleUseCase = appContainer.getDailyPrayerScheduleUseCase
+                        getDailyPrayerScheduleUseCase = appContainer.getDailyPrayerScheduleUseCase,
+                        observeAlarmPreferencesUseCase = appContainer.observeAlarmPreferencesUseCase,
+                        togglePrayerAlarmUseCase = appContainer.togglePrayerAlarmUseCase,
+                        reschedulePrayerAlarmsUseCase = appContainer.reschedulePrayerAlarmsUseCase
                     ) as T
                 }
             }

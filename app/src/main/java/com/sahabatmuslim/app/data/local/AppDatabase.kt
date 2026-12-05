@@ -6,12 +6,13 @@ import androidx.room.Room
 import androidx.room.RoomDatabase
 
 @Database(
-    entities = [LocationEntity::class],
-    version = 1,
+    entities = [LocationEntity::class, PrayerAlarmEntity::class],
+    version = 2,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
     abstract fun locationDao(): LocationDao
+    abstract fun prayerAlarmDao(): PrayerAlarmDao
 
     companion object {
         @Volatile
@@ -23,7 +24,9 @@ abstract class AppDatabase : RoomDatabase() {
                     context.applicationContext,
                     AppDatabase::class.java,
                     "sahabat_muslim.db"
-                ).build()
+                )
+                    .fallbackToDestructiveMigration()
+                    .build()
                 instance = created
                 created
             }

@@ -13,6 +13,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
+import com.sahabatmuslim.app.domain.model.PrayerType
 import com.sahabatmuslim.app.presentation.prayer.PrayerScheduleScreen
 import com.sahabatmuslim.app.presentation.prayer.PrayerScheduleUiState
 import com.sahabatmuslim.app.presentation.qibla.QiblaScreen
@@ -23,7 +24,8 @@ fun MainScreen(
     prayerUiState: PrayerScheduleUiState,
     hasLocationPermission: Boolean,
     onRequestLocationPermission: () -> Unit,
-    onRefreshLocation: () -> Unit
+    onRefreshLocation: () -> Unit,
+    onToggleAlarm: (PrayerType, Boolean) -> Unit
 ) {
     var selectedTab by rememberSaveable { mutableStateOf(MainTab.ADZAN) }
 
@@ -54,6 +56,7 @@ fun MainScreen(
                 hasLocationPermission = hasLocationPermission,
                 onRequestLocationPermission = onRequestLocationPermission,
                 onRefreshLocation = onRefreshLocation,
+                onToggleAlarm = onToggleAlarm,
                 modifier = contentModifier
             )
 
