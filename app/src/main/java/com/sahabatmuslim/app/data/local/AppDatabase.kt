@@ -6,13 +6,19 @@ import androidx.room.Room
 import androidx.room.RoomDatabase
 
 @Database(
-    entities = [LocationEntity::class, PrayerAlarmEntity::class],
-    version = 2,
+    entities = [
+        LocationEntity::class,
+        PrayerAlarmEntity::class,
+        SurahEntity::class,
+        AyahEntity::class
+    ],
+    version = 3,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
     abstract fun locationDao(): LocationDao
     abstract fun prayerAlarmDao(): PrayerAlarmDao
+    abstract fun quranDao(): QuranDao
 
     companion object {
         @Volatile

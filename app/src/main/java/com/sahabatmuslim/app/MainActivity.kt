@@ -22,6 +22,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.sahabatmuslim.app.presentation.navigation.MainScreen
 import com.sahabatmuslim.app.presentation.prayer.PrayerScheduleViewModel
 import com.sahabatmuslim.app.presentation.qibla.QiblaViewModel
+import com.sahabatmuslim.app.presentation.quran.QuranViewModel
 import com.sahabatmuslim.app.presentation.splash.SplashScreen
 import com.sahabatmuslim.app.ui.theme.SahabatMuslimTheme
 
@@ -50,8 +51,12 @@ class MainActivity : ComponentActivity() {
                         val qiblaViewModel: QiblaViewModel = viewModel(
                             factory = QiblaViewModel.factory(appContainer)
                         )
+                        val quranViewModel: QuranViewModel = viewModel(
+                            factory = QuranViewModel.factory(appContainer)
+                        )
                         val uiState by viewModel.uiState.collectAsStateWithLifecycle()
                         val qiblaUiState by qiblaViewModel.uiState.collectAsStateWithLifecycle()
+                        val quranUiState by quranViewModel.uiState.collectAsStateWithLifecycle()
                         var hasPermission by remember { mutableStateOf(hasLocationPermission()) }
 
                         val permissionLauncher = rememberLauncherForActivityResult(
@@ -77,6 +82,7 @@ class MainActivity : ComponentActivity() {
                         MainScreen(
                             prayerUiState = uiState,
                             qiblaUiState = qiblaUiState,
+                            quranUiState = quranUiState,
                             hasLocationPermission = hasPermission,
                             onRequestLocationPermission = {
                                 permissionLauncher.launch(
@@ -91,6 +97,21 @@ class MainActivity : ComponentActivity() {
                             },
                             onToggleAlarm = { prayerType, enabled ->
                                 viewModel.toggleAlarm(prayerType, enabled)
+                            },
+                            onQuranSearchChange = { query ->
+                                quranViewModel.onSearchQueryChanged(query)
+                            },
+                            onOpenSurah = { surah ->
+                                quranViewModel.openSurah(surah)
+                            },
+                            onCloseSurah = {
+                                quranViewModel.closeSurah()
+                            },
+                            onSetShowBookmarksOnly = { showBookmarksOnly ->
+                                quranViewModel.setShowBookmarksOnly(showBookmarksOnly)
+                            },
+                            onToggleAyahBookmark = { surahNumber, ayahNumber ->
+                                quranViewModel.toggleBookmark(surahNumber, ayahNumber)
                             }
                         )
                     }

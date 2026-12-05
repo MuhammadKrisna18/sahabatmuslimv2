@@ -14,20 +14,28 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import com.sahabatmuslim.app.domain.model.PrayerType
+import com.sahabatmuslim.app.domain.model.Surah
 import com.sahabatmuslim.app.presentation.prayer.PrayerScheduleScreen
 import com.sahabatmuslim.app.presentation.prayer.PrayerScheduleUiState
 import com.sahabatmuslim.app.presentation.qibla.QiblaScreen
 import com.sahabatmuslim.app.presentation.qibla.QiblaUiState
 import com.sahabatmuslim.app.presentation.quran.QuranScreen
+import com.sahabatmuslim.app.presentation.quran.QuranUiState
 
 @Composable
 fun MainScreen(
     prayerUiState: PrayerScheduleUiState,
     qiblaUiState: QiblaUiState,
+    quranUiState: QuranUiState,
     hasLocationPermission: Boolean,
     onRequestLocationPermission: () -> Unit,
     onRefreshLocation: () -> Unit,
-    onToggleAlarm: (PrayerType, Boolean) -> Unit
+    onToggleAlarm: (PrayerType, Boolean) -> Unit,
+    onQuranSearchChange: (String) -> Unit,
+    onOpenSurah: (Surah) -> Unit,
+    onCloseSurah: () -> Unit,
+    onSetShowBookmarksOnly: (Boolean) -> Unit,
+    onToggleAyahBookmark: (Int, Int) -> Unit
 ) {
     var selectedTab by rememberSaveable { mutableStateOf(MainTab.ADZAN) }
 
@@ -68,6 +76,12 @@ fun MainScreen(
             )
 
             MainTab.QURAN -> QuranScreen(
+                uiState = quranUiState,
+                onSearchQueryChange = onQuranSearchChange,
+                onOpenSurah = onOpenSurah,
+                onCloseSurah = onCloseSurah,
+                onSetShowBookmarksOnly = onSetShowBookmarksOnly,
+                onToggleBookmark = onToggleAyahBookmark,
                 modifier = contentModifier
             )
         }
