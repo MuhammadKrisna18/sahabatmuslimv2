@@ -1,27 +1,55 @@
 package com.sahabatmuslim.app.ui.theme
 
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 
 private val LightColorScheme = lightColorScheme(
-    primary = Color(0xFF006A52),
+    primary = EmeraldPrimary,
     onPrimary = Color.White,
-    primaryContainer = Color(0xFF9DF2D6),
-    onPrimaryContainer = Color(0xFF002017),
-    secondary = Color(0xFF4B635A),
+    primaryContainer = EmeraldContainerLight,
+    onPrimaryContainer = EmeraldDark,
+    secondary = GoldAccent,
     onSecondary = Color.White,
-    secondaryContainer = Color(0xFFCDE8DC),
-    onSecondaryContainer = Color(0xFF072018)
+    secondaryContainer = GoldContainerLight,
+    onSecondaryContainer = Color(0xFF2B2104),
+    background = IvoryBackground,
+    onBackground = Color(0xFF141D1A),
+    surface = IvorySurface,
+    onSurface = Color(0xFF141D1A),
+    surfaceVariant = IvorySurfaceVariant,
+    onSurfaceVariant = Color(0xFF41504A)
+)
+
+private val DarkColorScheme = darkColorScheme(
+    primary = EmeraldLight,
+    onPrimary = EmeraldDark,
+    primaryContainer = EmeraldContainerDark,
+    onPrimaryContainer = Color(0xFFBDF5E4),
+    secondary = GoldLight,
+    onSecondary = Color(0xFF2B2104),
+    secondaryContainer = GoldContainerDark,
+    onSecondaryContainer = Color(0xFFFCEFC7),
+    background = SlateBackgroundDark,
+    onBackground = Color(0xFFE4ECE9),
+    surface = SlateSurfaceDark,
+    onSurface = Color(0xFFE4ECE9),
+    surfaceVariant = SlateSurfaceVariantDark,
+    onSurfaceVariant = Color(0xFFB3C3BD)
 )
 
 @Composable
 fun SahabatMuslimTheme(
+    darkTheme: Boolean = isSystemInDarkTheme(),
     content: @Composable () -> Unit
 ) {
+    val colorScheme = if (darkTheme) DarkColorScheme else LightColorScheme
+
     MaterialTheme(
-        colorScheme = LightColorScheme,
+        colorScheme = colorScheme,
         content = content
     )
 }
