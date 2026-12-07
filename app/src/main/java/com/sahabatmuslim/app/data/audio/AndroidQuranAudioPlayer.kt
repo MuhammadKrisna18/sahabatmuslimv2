@@ -1,7 +1,12 @@
 package com.sahabatmuslim.app.data.audio
 
-import android.media.AudioAttributes
-import android.media.MediaPlayer
+import android.content.Context
+import androidx.media3.common.AudioAttributes
+import androidx.media3.common.C
+import androidx.media3.common.MediaItem
+import androidx.media3.common.PlaybackException
+import androidx.media3.common.Player
+import androidx.media3.exoplayer.ExoPlayer
 import com.sahabatmuslim.app.domain.model.AudioPlaybackState
 import com.sahabatmuslim.app.domain.model.Qori
 import com.sahabatmuslim.app.domain.player.QuranAudioPlayer
@@ -11,13 +16,16 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import java.util.Locale
 
-class AndroidQuranAudioPlayer : QuranAudioPlayer {
+class AndroidQuranAudioPlayer(
+    private val context: Context
+) : QuranAudioPlayer {
 
     private val _playbackState = MutableStateFlow(AudioPlaybackState())
     override val playbackState: StateFlow<AudioPlaybackState> = _playbackState.asStateFlow()
 
-    private var mediaPlayer: MediaPlayer? = null
+    private var exoPlayer: ExoPlayer? = null
     private var currentTotalAyahs: Int = 0
+    private var currentPlaylistQori: Qori? = null
 
     override fun selectQori(qori: Qori) {
         val current = _playbackState.value
@@ -27,7 +35,12 @@ class AndroidQuranAudioPlayer : QuranAudioPlayer {
         val surahName = current.playingSurahName
         if (surahNumber != null && surahName != null && (current.isPlaying || current.isLoading)) {
             val ayahNumber = current.playingAyahNumber ?: 1
-            playAyah(surahNumber, surahName, ayahNumber, currentTotalAyahs.coerceAtLeast(ayahNumber))
+            playAyah(
+                surahNumber = surahNumber,
+                surahName = surahName,
+                ayahNumber = ayahNumber,
+                totalAyahs = currentTotalAyahs.coerceAtLeast(ayahNumber)
+            )
         }
     }
 
@@ -41,48 +54,19 @@ class AndroidQuranAudioPlayer : QuranAudioPlayer {
     }
 
     override fun playAyah(surahNumber: Int, surahName: String, ayahNumber: Int, totalAyahs: Int) {
+        val current = _playbackState.value
+        val qori = current.selectedQori
+        val player = getOrCreatePlayer()
+        val isSamePlaylist = current.playingSurahNumber == surahNumber &&
+            currentTotalAyahs == totalAyahs &&
+            currentPlaylistQori == qori &&
+            player.mediaItemCount == totalAyahs
+
         currentTotalAyahs = totalAyahs
-        val qori = _playbackState.value.selectedQori
-        val surahPadded = String.format(Locale.US, "%03d", surahNumber)
-        val ayahPadded = String.format(Locale.US, "%03d", ayahNumber)
-        val url = "https://cdn.equran.id/audio-partial/${qori.slug}/$surahPadded$ayahPadded.mp3"
-        startStreaming(
-            url = url,
-            surahNumber = surahNumber,
-            surahName = surahName,
-            ayahNumber = ayahNumber
-        )
-    }
+        currentPlaylistQori = qori
 
-    override fun togglePlayPause() {
-        val player = mediaPlayer ?: return
-        if (player.isPlaying) {
-            player.pause()
-            _playbackState.update { it.copy(isPlaying = false) }
-        } else {
-            player.start()
-            _playbackState.update { it.copy(isPlaying = true) }
-        }
-    }
-
-    override fun stop() {
-        currentTotalAyahs = 0
-        releasePlayer()
-        _playbackState.update {
-            AudioPlaybackState(selectedQori = it.selectedQori)
-        }
-    }
-
-    private fun startStreaming(
-        url: String,
-        surahNumber: Int,
-        surahName: String,
-        ayahNumber: Int
-    ) {
-        releasePlayer()
         _playbackState.update {
             it.copy(
-                isPlaying = false,
                 isLoading = true,
                 playingSurahNumber = surahNumber,
                 playingSurahName = surahName,
@@ -91,71 +75,106 @@ class AndroidQuranAudioPlayer : QuranAudioPlayer {
             )
         }
 
-        val player = MediaPlayer().apply {
-            setAudioAttributes(
-                AudioAttributes.Builder()
-                    .setUsage(AudioAttributes.USAGE_MEDIA)
-                    .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
-                    .build()
-            )
-            setOnPreparedListener { mp ->
-                mp.start()
-                _playbackState.update {
-                    it.copy(isLoading = false, isPlaying = true, errorMessage = null)
-                }
-            }
-            setOnCompletionListener {
-                if (ayahNumber < currentTotalAyahs) {
-                    playAyah(
-                        surahNumber = surahNumber,
-                        surahName = surahName,
-                        ayahNumber = ayahNumber + 1,
-                        totalAyahs = currentTotalAyahs
-                    )
-                } else {
-                    _playbackState.update {
-                        it.copy(isPlaying = false, isLoading = false)
-                    }
-                }
-            }
-            setOnErrorListener { _, _, _ ->
-                releasePlayer()
-                _playbackState.update {
-                    it.copy(
-                        isPlaying = false,
-                        isLoading = false,
-                        errorMessage = "Gagal memutar audio. Periksa koneksi internet."
-                    )
-                }
-                true
-            }
+        if (isSamePlaylist) {
+            player.seekTo((ayahNumber - 1).coerceAtLeast(0), 0L)
+            player.playWhenReady = true
+            return
         }
 
-        mediaPlayer = player
-        runCatching {
-            player.setDataSource(url)
-            player.prepareAsync()
-        }.onFailure {
-            releasePlayer()
-            _playbackState.update {
-                it.copy(
-                    isPlaying = false,
-                    isLoading = false,
-                    errorMessage = "Gagal memuat audio Qori."
-                )
+        val surahPadded = String.format(Locale.US, "%03d", surahNumber)
+        val mediaItems = (1..totalAyahs).map { ayah ->
+            val ayahPadded = String.format(Locale.US, "%03d", ayah)
+            val url = "https://cdn.equran.id/audio-partial/${qori.slug}/$surahPadded$ayahPadded.mp3"
+            MediaItem.Builder()
+                .setMediaId(ayah.toString())
+                .setUri(url)
+                .build()
+        }
+
+        player.setMediaItems(mediaItems, (ayahNumber - 1).coerceAtLeast(0), 0L)
+        player.prepare()
+        player.playWhenReady = true
+    }
+
+    override fun togglePlayPause() {
+        val player = exoPlayer ?: return
+        if (player.isPlaying) {
+            player.pause()
+        } else {
+            if (player.playbackState == Player.STATE_ENDED) {
+                player.seekTo(0, 0L)
             }
+            player.play()
         }
     }
 
-    private fun releasePlayer() {
-        mediaPlayer?.run {
-            runCatching {
-                if (isPlaying) {
-                    stop()
-                }
-            }
+    override fun stop() {
+        currentTotalAyahs = 0
+        currentPlaylistQori = null
+        exoPlayer?.run {
+            stop()
+            clearMediaItems()
             release()
         }
-        mediaPlayer = null
+        exoPlayer = null
+        _playbackState.update {
+            AudioPlaybackState(selectedQori = it.selectedQori)
+        }
+    }
+
+    private fun getOrCreatePlayer(): ExoPlayer {
+        val existing = exoPlayer
+        if (existing != null) return existing
+
+        val audioAttributes = AudioAttributes.Builder()
+            .setUsage(C.USAGE_MEDIA)
+            .setContentType(C.AUDIO_CONTENT_TYPE_MUSIC)
+            .build()
+
+        val created = ExoPlayer.Builder(context)
+            .setAudioAttributes(audioAttributes, true)
+            .setHandleAudioBecomingNoisy(true)
+            .build()
+
+        created.addListener(object : Player.Listener {
+            override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
+                val ayahNumber = mediaItem?.mediaId?.toIntOrNull() ?: return
+                _playbackState.update {
+                    it.copy(playingAyahNumber = ayahNumber, errorMessage = null)
+                }
+            }
+
+            override fun onPlaybackStateChanged(playbackState: Int) {
+                when (playbackState) {
+                    Player.STATE_BUFFERING -> {
+                        _playbackState.update { it.copy(isLoading = true) }
+                    }
+                    Player.STATE_READY -> {
+                        _playbackState.update { it.copy(isLoading = false) }
+                    }
+                    Player.STATE_ENDED -> {
+                        _playbackState.update { it.copy(isLoading = false, isPlaying = false) }
+                    }
+                    Player.STATE_IDLE -> Unit
+                }
+            }
+
+            override fun onIsPlayingChanged(isPlaying: Boolean) {
+                _playbackState.update { it.copy(isPlaying = isPlaying) }
+            }
+
+            override fun onPlayerError(error: PlaybackException) {
+                _playbackState.update {
+                    it.copy(
+                        isLoading = false,
+                        isPlaying = false,
+                        errorMessage = "Gagal memutar audio. Periksa koneksi internet."
+                    )
+                }
+            }
+        })
+
+        exoPlayer = created
+        return created
     }
 }
